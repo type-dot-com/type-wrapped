@@ -267,8 +267,9 @@ function demo() {
 }
 
 // ---- main ----
-const acc = flag('demo') ? demo() : newAcc();
-if (!flag('demo')) {
+const SITE = opt('site', '');
+const acc = flag('demo') || SITE ? demo() : newAcc();
+if (!flag('demo') && !SITE) {
   collectClaude(acc, opt('claude-dir', path.join(os.homedir(), '.claude')));
   collectCodex(acc, opt('codex-dir', path.join(os.homedir(), '.codex')));
 }
@@ -283,7 +284,7 @@ stats.roast = (roast || stats.archetype.roast).slice(0, 110);
 stats.roastByAI = !!roast;
 stats.name = opt('name', '').slice(0, 30);
 stats.cta = CTA;
-stats.demo = flag('demo');
+stats.demo = flag('demo') || !!SITE;
 if (flag('hide-projects')) stats.projects = stats.projects.map((p, i) => ({ name: 'Project ' + 'ABCDE'[i], prompts: p.prompts }));
 
 if (flag('json')) {
@@ -296,8 +297,17 @@ const mono = 'data:font/woff2;base64,' + fs.readFileSync(path.join(here, 'fonts'
 const tpl = fs.readFileSync(path.join(here, 'template.html'), 'utf8').replace('__FONT_MONO__', () => mono)
   .replace('__LOGO__', () => 'data:image/png;base64,' + fs.readFileSync(path.join(here, 'type-logo.png')).toString('base64'));
 const json = JSON.stringify(stats).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, '');
+const snippet = JSON.stringify(fs.readFileSync(path.join(here, 'SNIPPET.md'), 'utf8').trim()).replace(/</g, '\\u003c');
+const page = tpl.replace('__SNIPPET__', () => snippet);
+if (SITE) {
+  // the hosted page: no personal data baked in; it reads the link, or shows the sample
+  fs.mkdirSync(path.dirname(path.resolve(SITE)), { recursive: true });
+  fs.writeFileSync(path.resolve(SITE), page.replace('__DATA__', 'null').replace('__DEMO__', () => json));
+  console.log('Site: ' + path.resolve(SITE));
+  process.exit(0);
+}
 const out = path.resolve(opt('out', 'ai-wrapped-' + YEAR + '.html'));
-fs.writeFileSync(out, tpl.replace('__DATA__', () => json));
+fs.writeFileSync(out, page.replace('__DEMO__', 'null').replace('__DATA__', () => json));
 console.log('AI Wrapped ' + YEAR + ': ' + stats.archetype.name);
 console.log(stats.sessions + ' sessions, ' + stats.prompts + ' prompts, ' + stats.activeDays + ' active days, longest streak ' + stats.longestStreak);
 console.log('Open: ' + out);

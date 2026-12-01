@@ -7,5 +7,5 @@
   "files": ["wrapped.mjs", "template.html", "fonts", "type-logo.png", "README.md", "SNIPPET.md"],
   "engines": { "node": ">=18" },
   "repository": "github:type-dot-com/type-wrapped",
-  "homepage": "https://type.com/wrapped"
+  "homepage": "https://type-dot-com.github.io/type-wrapped/"
 }
