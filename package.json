@@ -4,8 +4,8 @@
   "description": "Spotify Wrapped for your year with AI coding agents. By Type.com.",
   "type": "module",
   "bin": { "type-wrapped": "wrapped.mjs" },
-  "files": ["wrapped.mjs", "template.html", "fonts", "type-logo.png", "README.md", "SNIPPET.md"],
+  "files": ["wrapped.mjs", "template.html", "fonts", "type-logo.png", "README.md", "SNIPPET.md", "wrapped.md"],
   "engines": { "node": ">=18" },
   "repository": "github:type-dot-com/type-wrapped",
-  "homepage": "https://type-dot-com.github.io/type-wrapped/"
+  "homepage": "https://type.com/wrapped"
 }

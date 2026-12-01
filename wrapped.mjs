@@ -300,10 +300,23 @@ const json = JSON.stringify(stats).replace(/</g, '\\u003c').replace(/[\u2028\u20
 const snippet = JSON.stringify(fs.readFileSync(path.join(here, 'SNIPPET.md'), 'utf8').trim()).replace(/</g, '\\u003c');
 const page = tpl.replace('__SNIPPET__', () => snippet);
 if (SITE) {
-  // the hosted page: no personal data baked in; it reads the link, or shows the sample
-  fs.mkdirSync(path.dirname(path.resolve(SITE)), { recursive: true });
-  fs.writeFileSync(path.resolve(SITE), page.replace('__DATA__', 'null').replace('__DEMO__', () => json));
-  console.log('Site: ' + path.resolve(SITE));
+  // The page hosted at type.com/wrapped: no personal data baked in. It reads the link, or shows the sample.
+  // type.com's content policy blocks inline scripts, so the script ships as its own file and fonts come from the site.
+  const dir = path.resolve(SITE);
+  fs.mkdirSync(dir, { recursive: true });
+  const raw = fs.readFileSync(path.join(here, 'template.html'), 'utf8');
+  const a = raw.indexOf('<script>'), b = raw.lastIndexOf('</script>');
+  const js = raw.slice(a + 8, b)
+    .replace('__SNIPPET__', () => snippet).replace('__DATA__', 'null').replace('__DEMO__', () => json)
+    .replace('__LOGO__', '/wrapped/type-logo.png');
+  const html = (raw.slice(0, a) + '<script src="/wrapped/wrapped.js"></script>' + raw.slice(b + 9))
+    .replace('https://type.com/fonts/saans/SaansUprightsVF.woff2', '/fonts/saans/SaansUprightsVF.woff2')
+    .replace('__FONT_MONO__', '/fonts/geist/GeistMono%5Bwght%5D.woff2');
+  fs.writeFileSync(path.join(dir, 'index.html'), html);
+  fs.writeFileSync(path.join(dir, 'wrapped.js'), js.trim() + '\n');
+  fs.copyFileSync(path.join(here, 'type-logo.png'), path.join(dir, 'type-logo.png'));
+  fs.copyFileSync(path.join(here, 'wrapped.md'), path.join(dir, '..', 'wrapped.md'));
+  console.log('Site: ' + dir);
   process.exit(0);
 }
 const out = path.resolve(opt('out', 'ai-wrapped-' + YEAR + '.html'));

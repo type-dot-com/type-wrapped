@@ -19,8 +19,8 @@
   button:hover{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 2px 4px rgba(0,0,0,.12)}
   button.primary{background:#1b3699;color:#fff}
   #get{max-width:560px;margin:6px 16px 28px;padding:18px 20px;border-radius:24px;background:#fff;box-shadow:0 2px 8px 0 #7a79831a,0 1px 2px 0 #7a798326,0 0 0 1px #7a798326;font-size:15px;line-height:1.5;text-align:center}
-  #get button{margin-left:6px} #get details{margin-top:10px;text-align:left;color:#6c6b75;font-size:13px} #get summary{cursor:pointer;text-align:center}
-  #get pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 "Geist Mono",ui-monospace,monospace;color:#2c2732;background:#f7f8fb;border-radius:12px;padding:12px;margin:10px 0 0}
+  #get button{margin-top:12px}
+  #get pre{white-space:pre-wrap;word-break:break-word;font:13px/1.5 "Geist Mono",ui-monospace,monospace;color:#2c2732;background:#f7f8fb;border-radius:12px;padding:12px;margin:10px 0 0;text-align:left;user-select:all}
   #app{padding-top:24px}
   small{color:#6c6b75;font-size:13px;text-align:center;padding:0 16px}
   #sheet{display:none;padding:24px;gap:16px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
@@ -37,8 +37,7 @@
     <button id="saveSq">Save square card</button>
   </div>
   <small id="note">Tap the card or use ← → to move.</small>
-  <div id="get"><b>Get yours.</b> Paste the snippet into any AI tool. <button id="copy" class="primary">Copy the snippet</button>
-    <details><summary>See the snippet</summary><pre id="snip"></pre></details></div>
+  <div id="get"><b>Get yours.</b> Paste this one line into any AI tool:<pre id="snip"></pre><button id="copy" class="primary">Copy</button></div>
 </div>
 <div id="sheet"></div>
 <script>
@@ -281,8 +280,7 @@ document.getElementById('saveAll').onclick = function(){ cards.forEach(function(
 document.getElementById('snip').textContent = SNIPPET;
 document.getElementById('note').textContent = (D.demo ? 'These are sample cards. ' : D.told ? 'Written by ' + D.source + ' from what it remembers about you. Nothing was uploaded: the data is in the link. ' : 'Made on your machine from your own logs. Your data was not uploaded. ') + 'Tap the card or use ← → to move.';
 document.getElementById('copy').onclick = function(){ var b = this, done = function(){ b.textContent = 'Copied. Now paste it into your AI'; };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(SNIPPET).then(done, function(){ document.querySelector('#get details').open = true; });
-  else document.querySelector('#get details').open = true; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(SNIPPET).then(done, function(){}); };
 document.getElementById('saveSq').onclick = function(){ save(render(square, 1080, 1080), 'ai-wrapped-square.png'); };
 function start(){ if (/[?&]sheet/.test(location.search)){ document.body.className = 'sheet'; var sh = document.getElementById('sheet');
     cards.forEach(function(fn, i){ sh.appendChild(render(fn, W, H, num(i))); }); sh.appendChild(render(square, 1080, 1080)); }
