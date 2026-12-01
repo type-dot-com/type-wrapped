@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Wrapped · Type.com</title>
+<style>
+  @font-face{font-family:"Saans";src:url("https://type.com/fonts/saans/SaansUprightsVF.woff2") format("woff2");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Geist Mono";src:url("__FONT_MONO__") format("woff2");font-weight:100 900}
+  html,body{margin:0;min-height:100%;background:#f7f8fb;color:#2c2732;font-family:Saans,Geist,Inter,ui-sans-serif,system-ui,sans-serif}
+  #app{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  #stage{position:relative;height:min(82vh,calc((100vw - 24px)*16/9));aspect-ratio:9/16;border-radius:24px;overflow:hidden;cursor:pointer;box-shadow:0 2px 8px 0 #7a79831a,0 1px 2px 0 #7a798326,0 0 0 1px #7a798326}
+  #stage canvas{width:100%;height:100%;display:block}
+  #bars{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;pointer-events:none}
+  #bars i{flex:1;height:3px;border-radius:2px;background:#d4d3dd}
+  #bars i.on{background:#1b3699}
+  #btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  button{font:500 14px Saans,Geist,Inter,system-ui,sans-serif;padding:9px 16px;border-radius:999px;border:0;background:#fff;color:#2c2732;cursor:pointer;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.12)}
+  button:hover{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 2px 4px rgba(0,0,0,.12)}
+  button.primary{background:#1b3699;color:#fff}
+  small{color:#6c6b75;font-size:13px;text-align:center;padding:0 16px}
+  #sheet{display:none;padding:24px;gap:16px;flex-wrap:wrap;justify-content:center}
+  #sheet canvas{width:250px;height:auto;border-radius:12px;box-shadow:0 0 0 1px #7a798326}
+  body.sheet #app{display:none} body.sheet #sheet{display:flex}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="c" width="1080" height="1920"></canvas><div id="bars"></div></div>
+  <div id="btns">
+    <button id="save" class="primary">Save this card</button>
+    <button id="saveAll">Save all cards</button>
+    <button id="saveSq">Save square card</button>
+  </div>
+  <small>Made on your machine from your own logs. Your data was not uploaded. Tap or use ← → to move.</small>
+</div>
+<div id="sheet"></div>
+<script>
+var D = __DATA__;
+var W = 1080, H = 1920, M = 80;
+var SANS = 'Saans,Geist,Inter,"Helvetica Neue",Arial,sans-serif', MONO = '"Geist Mono",ui-monospace,Menlo,Consolas,monospace';
+var INK = '#2c2732', BODY = '#58637c', MUTED = '#6c6b75', TRACK = '#d4d3dd', BLUE = '#1b3699', CARD = '#ffffff';
+var PINK = '#fee7e7', WARM = '#fffaee', COOL = '#f7f8fb';
+var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var LOGO = new Image(), LOGO_RATIO = 3.2409;
+
+function fmt(n){ n = n || 0;
+  if (n >= 1e9) return (n/1e9).toFixed(n >= 1e10 ? 0 : 1) + 'B';
+  if (n >= 1e6) return (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
+  if (n >= 1e4) return (n/1e3).toFixed(n >= 1e5 ? 0 : 1) + 'K';
+  return Math.round(n).toLocaleString('en-US'); }
+function hourLabel(h){ return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
+function dateLabel(k){ if (!k) return ''; var p = k.split('-'); return MONTHS[+p[1]-1] + ' ' + (+p[2]); }
+function dur(m){ var h = Math.floor(m/60); return h ? h + 'h ' + (m % 60) + 'm' : m + 'm'; }
+
+function font(x, fam, size, weight){ x.font = weight + ' ' + size + 'px ' + fam; }
+function draw(x, fam, s, px, py, size, color, weight, align){ font(x, fam, size, weight); x.fillStyle = color; x.textAlign = align || 'left'; x.textBaseline = 'alphabetic'; x.fillText(s, px, py); }
+function sans(x, s, px, py, size, color, weight, align){ draw(x, SANS, s, px, py, size, color, weight || 600, align); }
+function mono(x, s, px, py, size, color, weight, align){ draw(x, MONO, s, px, py, size, color, weight || 500, align); }
+function fit(x, fam, s, px, py, maxW, size, color, weight, align){ font(x, fam, size, weight); while (x.measureText(s).width > maxW && size > 24){ size -= 4; font(x, fam, size, weight); } draw(x, fam, s, px, py, size, color, weight, align); return size; }
+function wrap(x, s, px, py, maxW, size, color, weight, lh){ font(x, SANS, size, weight || 400); var words = String(s).split(/\s+/), line = '', lines = [];
+  for (var i = 0; i < words.length; i++){ var t = line ? line + ' ' + words[i] : words[i]; if (x.measureText(t).width > maxW && line){ lines.push(line); line = words[i]; } else line = t; }
+  if (line) lines.push(line);
+  for (var j = 0; j < lines.length; j++) draw(x, SANS, lines[j], px, py + j * size * (lh || 1.2), size, color, weight || 400);
+  return py + lines.length * size * (lh || 1.2); }
+function bg(x, c, w, h){ x.fillStyle = c; x.fillRect(0, 0, w || W, h || H); }
+function sky(x, w, h){ var g = x.createLinearGradient(0, 0, 0, h || H); g.addColorStop(0, '#ffffff'); g.addColorStop(0.48, '#d2e9f8'); g.addColorStop(1, '#f2faee'); x.fillStyle = g; x.fillRect(0, 0, w || W, h || H); }
+function rrect(x, px, py, w, h, r, c){ x.fillStyle = c; x.beginPath(); x.roundRect(px, py, w, h, r); x.fill(); }
+function card(x, px, py, w, h){ x.save(); x.shadowColor = 'rgba(122,121,131,.20)'; x.shadowBlur = 24; x.shadowOffsetY = 6; rrect(x, px, py, w, h, 44, CARD); x.restore();
+  x.strokeStyle = 'rgba(122,121,131,.16)'; x.lineWidth = 2; x.beginPath(); x.roundRect(px, py, w, h, 44); x.stroke(); }
+function bar(x, px, py, w, h, frac, color){ rrect(x, px, py, w, h, h / 2, TRACK); rrect(x, px, py, Math.max(h, w * Math.min(1, frac)), h, h / 2, color || BLUE); }
+function wordmark(x, px, py, height){ if (LOGO.complete && LOGO.naturalWidth) x.drawImage(LOGO, px, py, height * LOGO_RATIO, height); }
+function chrome(x, n, label, h){ h = h || H;
+  if (label) mono(x, (n ? n + ' · ' : '') + label, M, 180, 30, MUTED, 500);
+  wordmark(x, M, h - 124, 52);
+  mono(x, D.cta, W - M, h - 82, 28, MUTED, 500, 'right'); }
+
+var cards = [
+  function intro(x){ sky(x);
+    wordmark(x, M, 130, 84);
+    sans(x, 'AI Wrapped', M - 4, 820, 176, INK, 600);
+    fit(x, MONO, String(D.year), M - 10, 1110, 920, 330, BLUE, 500);
+    sans(x, D.name ? D.name + '’s year with AI' : 'Your year with AI', M, 1240, 60, INK, 500);
+    card(x, M, 1400, 920, 250);
+    mono(x, D.demo ? 'SAMPLE DATA' : 'COUNTED, NOT GUESSED', M + 48, 1480, 28, MUTED, 500);
+    fit(x, SANS, fmt(D.sessions) + ' real sessions', M + 48, 1556, 824, 56, INK, 600);
+    fit(x, SANS, D.tools.map(function(t){ return t.label; }).join(' + '), M + 48, 1610, 824, 38, BODY, 400);
+    chrome(x, '', ''); },
+
+  function days(x){ bg(x, WARM); chrome(x, '01', 'Showed up');
+    fit(x, MONO, String(D.activeDays), M - 14, 700, 940, 440, BLUE, 500);
+    sans(x, 'days with AI', M, 830, 88, INK, 600);
+    var pct = Math.round(D.activeDays / 365 * 100);
+    wrap(x, 'That’s ' + pct + '% of the year. The rest of the time you were, presumably, asleep.', M, 930, 900, 44, BODY, 400, 1.3);
+    card(x, M, 1150, 920, 330);
+    mono(x, fmt(D.sessions), M + 48, 1330, 120, INK, 500); sans(x, 'sessions', M + 50, 1400, 38, MUTED, 400);
+    mono(x, fmt(D.prompts), M + 490, 1330, 120, INK, 500); sans(x, 'prompts sent', M + 492, 1400, 38, MUTED, 400);
+    if (D.busiestDay) wrap(x, 'Busiest day: ' + dateLabel(D.busiestDay.date) + ', with ' + D.busiestDay.prompts + ' prompts.', M, 1600, 900, 44, INK, 500); },
+
+  function tokens(x){ bg(x, COOL); chrome(x, '02', 'The bill');
+    fit(x, MONO, fmt(D.tokens.total), M - 14, 700, 940, 400, BLUE, 500);
+    sans(x, 'tokens processed', M, 830, 88, INK, 600);
+    card(x, M, 950, 920, 400);
+    var read = D.tokens.input + D.tokens.cache, max = Math.max(read, D.tokens.output) || 1;
+    [['Read by your AI', read], ['Written by your AI', D.tokens.output]].forEach(function(r, i){ var y = 1040 + i * 160;
+      sans(x, r[0], M + 48, y, 38, INK, 500); mono(x, fmt(r[1]), W - M - 48, y, 38, INK, 500, 'right');
+      bar(x, M + 48, y + 28, 824, 28, r[1] / max, i ? MUTED : BLUE); });
+    var novels = Math.round(D.tokens.output / 120000);
+    if (novels >= 1) wrap(x, 'It wrote back roughly ' + novels.toLocaleString('en-US') + (novels === 1 ? ' novel' : ' novels') + ' of output. You read maybe four.', M, 1500, 900, 48, INK, 500, 1.3); },
+
+  function clock(x){ bg(x, PINK); chrome(x, '03', 'Your clock');
+    sans(x, 'Peak hour', M, 380, 56, INK, 500);
+    fit(x, MONO, hourLabel(D.peakHour), M - 10, 640, 920, 260, BLUE, 500);
+    card(x, M, 740, 920, 560);
+    var max = Math.max.apply(null, D.hours) || 1, bw = 824 / 24, base = 1190;
+    for (var h = 0; h < 24; h++){ var bh = Math.max(8, D.hours[h] / max * 350); rrect(x, M + 48 + h * bw + 4, base - bh, bw - 8, bh, 8, h === D.peakHour ? BLUE : TRACK); }
+    ['12a','6a','12p','6p'].forEach(function(l, i){ mono(x, l, M + 48 + i * 6 * bw + 4, base + 56, 28, MUTED, 500); });
+    if (D.latest){ sans(x, 'Latest night', M, 1420, 44, MUTED, 400); mono(x, D.latest.time, M - 4, 1560, 150, INK, 500); sans(x, 'on ' + dateLabel(D.latest.date), 600, 1560, 48, MUTED, 400); }
+    wrap(x, D.nightPct + '% of your prompts were sent between 10pm and 5am.', M, 1660, 900, 44, INK, 500, 1.3); },
+
+  function streak(x){ bg(x, WARM); chrome(x, '04', 'The streak');
+    fit(x, MONO, String(D.longestStreak), M - 14, 700, 700, 440, BLUE, 500);
+    sans(x, 'days in a row', M, 830, 88, INK, 600);
+    if (D.streakEnd) sans(x, 'ending ' + dateLabel(D.streakEnd), M, 900, 42, MUTED, 400);
+    card(x, M, 980, 920, 600);
+    var vals = Object.keys(D.daily).map(function(k){ return D.daily[k]; }), max = Math.max.apply(null, vals) || 1, step = 26.6, y0 = 1040;
+    for (var m = 0; m < 12; m++){ var dim = new Date(D.year, m + 1, 0).getDate();
+      for (var d = 1; d <= dim; d++){ var k = D.year + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), v = D.daily[k] || 0;
+        rrect(x, M + 48 + (d - 1) * step, y0 + m * 41, 22, 32, 6, v ? 'rgba(27,54,153,' + (0.3 + 0.7 * Math.min(1, v / (max * 0.6))).toFixed(2) + ')' : '#eceef3'); } }
+    mono(x, 'JAN → DEC', M + 48, y0 + 12 * 41 + 28, 24, MUTED, 500);
+    wrap(x, D.weekendPct + '% of your prompts landed on a weekend.', M, 1680, 900, 44, INK, 500, 1.3); },
+
+  function projects(x){ bg(x, COOL); chrome(x, '05', 'Where it all went');
+    sans(x, 'Top projects', M, 400, 110, INK, 600);
+    var n = D.projects.length, top = D.projects[0] ? D.projects[0].prompts : 1;
+    card(x, M, 490, 920, 60 + n * 200);
+    D.projects.forEach(function(p, i){ var y = 610 + i * 200;
+      mono(x, String(i + 1), M + 48, y, 72, i === 0 ? BLUE : MUTED, 500);
+      fit(x, SANS, p.name, M + 140, y - 6, 500, 64, INK, 600);
+      mono(x, fmt(p.prompts), W - M - 48, y - 6, 44, INK, 500, 'right');
+      bar(x, M + 140, y + 34, 732, 22, p.prompts / top, i === 0 ? BLUE : MUTED); });
+    sans(x, D.projectCount + ' projects touched this year', M, 1700, 44, INK, 500); },
+
+  function stack(x){ bg(x, PINK); chrome(x, '06', 'Your stack');
+    sans(x, 'Models', M, 380, 96, INK, 600);
+    var nm = Math.max(1, D.models.length);
+    card(x, M, 440, 920, 50 + nm * 150);
+    D.models.forEach(function(m, i){ var y = 550 + i * 150;
+      fit(x, SANS, m.name, M + 48, y, 620, 46, INK, 500); mono(x, m.pct + '%', W - M - 48, y, 46, INK, 500, 'right');
+      bar(x, M + 48, y + 30, 824, 26, m.pct / 100, i === 0 ? BLUE : MUTED); });
+    var y0 = 440 + 50 + nm * 150 + 150;
+    sans(x, 'Favorite tools', M, y0, 96, INK, 600);
+    var tl = D.toolsUsed.slice(0, 4);
+    card(x, M, y0 + 60, 920, 50 + tl.length * 100);
+    tl.forEach(function(t, i){ var y = y0 + 170 + i * 100; fit(x, SANS, t.name, M + 48, y, 540, 50, INK, 500); mono(x, '×' + fmt(t.n), W - M - 48, y, 50, i === 0 ? BLUE : INK, 500, 'right'); });
+    sans(x, D.callsPerPrompt + ' tool calls for every prompt you typed', M, 1720, 40, INK, 500); },
+
+  function manners(x){ bg(x, WARM); chrome(x, '07', 'Manners');
+    var rows = [['please', D.manners.please], ['thank you', D.manners.thanks], ['swear words', D.manners.swears], ['ALL CAPS', D.manners.caps]];
+    rows.forEach(function(r, i){ var cx = M + (i % 2) * 470, cy = 280 + Math.floor(i / 2) * 330; card(x, cx, cy, 450, 300);
+      fit(x, MONO, '×' + fmt(r[1]), cx + 40, cy + 160, 370, 120, i === 0 ? BLUE : INK, 500); sans(x, r[0], cx + 42, cy + 236, 42, MUTED, 400); });
+    var y = 1010;
+    if (D.topShort){ card(x, M, y, 920, 400); mono(x, 'YOUR MOST-SENT MESSAGE', M + 48, y + 84, 28, MUTED, 500);
+      fit(x, SANS, '“' + D.topShort.text + '”', M + 44, y + 230, 824, 120, INK, 600); mono(x, 'sent ' + fmt(D.topShort.n) + ' times', M + 48, y + 320, 40, BLUE, 500); y += 400; }
+    if (D.marathon && D.marathon.minutes) wrap(x, 'Longest sitting: ' + dur(D.marathon.minutes) + ' without a break, on ' + dateLabel(D.marathon.date) + '.', M, y + 110, 900, 44, INK, 500, 1.3); },
+
+  function type(x){ sky(x); chrome(x, '08', 'Your ' + D.year + ' AI type');
+    var y = wrap(x, D.archetype.name, M - 4, 560, 920, 170, BLUE, 600, 1.02);
+    y = wrap(x, D.archetype.tagline, M, y + 10, 900, 56, INK, 500, 1.25);
+    var by = Math.max(1150, y + 20);
+    card(x, M, by, 920, 440);
+    mono(x, D.roastByAI ? 'YOUR AI SAYS' : 'THE VERDICT', M + 48, by + 90, 28, MUTED, 500);
+    wrap(x, '“' + D.roast + '”', M + 48, by + 190, 824, 62, INK, 600, 1.2); },
+
+  function summary(x){ bg(x, COOL); chrome(x, '', (D.name ? D.name + ' · ' : '') + 'AI Wrapped ' + D.year);
+    var y = wrap(x, D.archetype.name, M - 4, 380, 920, 130, BLUE, 600, 1.02);
+    var cells = [[String(D.activeDays), 'active days'], [String(D.longestStreak), 'day streak'], [fmt(D.tokens.total), 'tokens'], [fmt(D.sessions), 'sessions'], [hourLabel(D.peakHour), 'peak hour'], [D.latest ? D.latest.time : '-', 'latest night']];
+    card(x, M, 680, 920, 720);
+    cells.forEach(function(c, i){ var cx = M + (i % 2) * 460, cy = 680 + Math.floor(i / 2) * 240;
+      fit(x, MONO, c[0], cx + 48, cy + 136, 370, 100, INK, 500); sans(x, c[1], cx + 50, cy + 190, 36, MUTED, 400); });
+    x.fillStyle = TRACK; x.fillRect(M + 460, 720, 2, 640); x.fillRect(M + 40, 920, 840, 2); x.fillRect(M + 40, 1160, 840, 2);
+    if (D.projects[0]) fit(x, SANS, 'Top project: ' + D.projects[0].name, M, 1500, 920, 46, INK, 500);
+    rrect(x, M, 1570, 920, 150, 75, BLUE); sans(x, 'Get yours at ' + D.cta, W / 2, 1662, 48, '#fff', 600, 'center'); }
+];
+
+function square(x){ var S = 1080; sky(x, S, S);
+  wordmark(x, 70, 62, 54); mono(x, (D.name ? D.name + ' · ' : '') + 'AI Wrapped ' + D.year, S - 70, 104, 28, MUTED, 500, 'right');
+  var y = wrap(x, D.archetype.name, 66, 310, 940, 124, BLUE, 600, 1.02);
+  wrap(x, '“' + D.roast + '”', 70, y - 10, 940, 44, INK, 500, 1.25);
+  var cells = [[String(D.activeDays), 'active days'], [String(D.longestStreak), 'day streak'], [fmt(D.tokens.total), 'tokens'], [hourLabel(D.peakHour), 'peak hour']];
+  card(x, 70, 700, 940, 210);
+  cells.forEach(function(c, i){ var cx = 70 + i * 235; fit(x, MONO, c[0], cx + 30, 808, 180, 72, INK, 500); sans(x, c[1], cx + 32, 860, 28, MUTED, 400); });
+  sans(x, 'Get yours at', 70, 1010, 36, INK, 500); mono(x, D.cta, 290, 1010, 36, BLUE, 500); }
+
+var canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), cur = 0, bars = document.getElementById('bars');
+cards.forEach(function(){ bars.appendChild(document.createElement('i')); });
+function show(i){ cur = Math.max(0, Math.min(cards.length - 1, i)); ctx.clearRect(0, 0, W, H); cards[cur](ctx);
+  Array.prototype.forEach.call(bars.children, function(b, j){ b.className = j <= cur ? 'on' : ''; }); }
+function render(fn, w, h){ var c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return c; }
+function save(c, name){ c.toBlob(function(b){ var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); }, 'image/png'); }
+document.getElementById('stage').onclick = function(e){ var r = this.getBoundingClientRect(); show(cur + (e.clientX - r.left < r.width * 0.3 ? -1 : 1)); };
+document.onkeydown = function(e){ if (e.key === 'ArrowRight' || e.key === ' ') show(cur + 1); if (e.key === 'ArrowLeft') show(cur - 1); };
+document.getElementById('save').onclick = function(){ save(canvas, 'ai-wrapped-' + (cur + 1) + '.png'); };
+document.getElementById('saveAll').onclick = function(){ cards.forEach(function(fn, i){ setTimeout(function(){ save(render(fn, W, H), 'ai-wrapped-' + (i + 1) + '.png'); }, i * 250); }); };
+document.getElementById('saveSq').onclick = function(){ save(render(square, 1080, 1080), 'ai-wrapped-square.png'); };
+function start(){ if (/[?&]sheet/.test(location.search)){ document.body.className = 'sheet'; var sh = document.getElementById('sheet');
+    cards.forEach(function(fn){ sh.appendChild(render(fn, W, H)); }); sh.appendChild(render(square, 1080, 1080)); }
+  var m = /[?&]card=(\d+)/.exec(location.search); show(m ? +m[1] : 0); document.title = 'AI Wrapped ' + D.year + ' · Type.com' + (document.fonts.check('600 40px Saans') ? '' : ' (fallback font)'); }
+// Canvas text needs the fonts loaded first; fall back to system fonts after 4s (e.g. offline).
+LOGO.src = '__LOGO__';
+var started = false, go = function(){ if (!started){ started = true; start(); } };
+Promise.all([LOGO.decode().catch(function(){}), document.fonts.load('600 40px Saans'), document.fonts.load('400 40px Saans'), document.fonts.load('500 40px "Geist Mono"')]).then(go, go);
+setTimeout(go, 4000);
+</script>
+</body>
+</html>
