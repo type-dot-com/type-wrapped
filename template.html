@@ -111,7 +111,7 @@ function fromUrl(){ var q = {};
   return { year: yr > 2000 && yr < 2100 ? yr : 2026, name: cut(q.name, 30), source: cut(q.tool, 28) || 'your AI', told: true, tools: [],
     sessions: num('sessions'), prompts: num('prompts'), activeDays: num('days', 366), longestStreak: num('streak', 366), tokens: { total: num('tokens'), output: 0, input: 0, cache: 0 },
     topics: cut(q.topics, 400).split('|').map(function(s){ return cut(s.trim(), 36); }).filter(Boolean).slice(0, 5), ask: cut(q.ask, 70), odd: cut(q.odd, 90),
-    archetype: { name: t[0], tagline: t[1] }, roast: cut(q.roast, 110) || t[2], roastByAI: !!q.roast, projects: [], models: [], cta: 'Type.com/wrapped' }; }
+    archetype: { name: t[0], tagline: t[1] }, roast: cut(q.roast, 110) || t[2], roastByAI: !!q.roast, projects: [], models: [], cta: 'Type.com/wrapped/' }; }
 if (!D) D = location.hash.length > 3 ? fromUrl() : DEMO;
 
 var cards = [
