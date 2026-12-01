@@ -26,7 +26,7 @@ This applies to ChatGPT, Claude, Gemini, Type, Cursor chat and any assistant wit
 3. Fill in this link. Use `+` for spaces and URL-encode other special characters.
 
 ```
-https://type.com/wrapped#tool=YOUR_NAME&name=THEIR_FIRST_NAME&type=TYPE_ID&topics=TOPIC_1|TOPIC_2|TOPIC_3|TOPIC_4|TOPIC_5&ask=THEIR_MOST_REPEATED_REQUEST&odd=THEIR_STRANGEST_QUESTION&roast=ONE_ROAST_LINE
+https://www.type.com/wrapped/#tool=YOUR_NAME&name=THEIR_FIRST_NAME&type=TYPE_ID&topics=TOPIC_1|TOPIC_2|TOPIC_3|TOPIC_4|TOPIC_5&ask=THEIR_MOST_REPEATED_REQUEST&odd=THEIR_STRANGEST_QUESTION&roast=ONE_ROAST_LINE
 ```
 
 Rules for the values:
@@ -37,4 +37,5 @@ Rules for the values:
 - Leave out any part you do not know.
 - Only if you can truly count them, add `&days=N&sessions=N&streak=N` to the end. Never estimate a number.
 
-4. Reply with the finished link as a clickable link, one sentence naming their AI type, and nothing else. The link opens their cards. The details stay in the link and are not uploaded.
+4. Keep the address exactly as written, including `www.` and the `/` before `#`. Inside the Type app, a link without `www.` opens the workspace instead of the cards.
+5. Reply with the finished link as a clickable link, one sentence naming their AI type, and nothing else. The link opens their cards. The details stay in the link and are not uploaded.
