@@ -1,0 +1,39 @@
+name: Type Wrapped checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Smoke check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Check CLI demo and static site build
+        shell: bash
+        run: |
+          node --check wrapped.mjs
+          node wrapped.mjs --demo --json --year 2026 > "$RUNNER_TEMP/wrapped-demo.json"
+          node - "$RUNNER_TEMP/wrapped-demo.json" <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const stats = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          assert.equal(stats.demo, true);
+          assert.ok(stats.sessions > 0);
+          JS
+
+          node wrapped.mjs --site "$RUNNER_TEMP/wrapped"
+          test -s "$RUNNER_TEMP/wrapped/index.html"
+          test -s "$RUNNER_TEMP/wrapped/type-logo.png"
+          cmp wrapped.md "$RUNNER_TEMP/wrapped.md"
+          node --check "$RUNNER_TEMP/wrapped/wrapped.js"
